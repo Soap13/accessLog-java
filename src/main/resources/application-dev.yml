@@ -1,0 +1,73 @@
+server:
+  port: 8089
+  address: 0.0.0.0
+
+  tomcat:
+    uri-encoding: UTF-8
+    #最小线程数
+    min-spare-threads: 10
+    #最大线程数
+    max-threads: 20
+    #最大等待队列长度
+    accept-count: 10
+    #最大链接数 这个参数是指在同一时间，tomcat能够接受的最大连接数。一般这个值要大于maxThreads+acceptCount
+    #并发请求数 <= tomcat最大线程数200,可以看到200个请求,响应结果正常
+    #并发数(201) >tomcat最大线程数200.可以看到，因为tomcat最大的线程数为200,201的并发请求量，超出了并发处理的数量200，多出来的1个请求，需要等待某个处理中的请求处理完成
+    #请求数超过最大连接数300，可以看到有大量的没有正常响应的http请求，原因很简单，因为超过了tomcat设置的最大连接数，服务器拒绝了该次请求的连接
+    max-connections: 40
+    #请求头最大长度kb
+    #max-http-header-size: 1048576
+    #请请求体最大长度kb
+    #max-http-post-size: 2097152
+    accesslog:
+      enabled: true
+      directory: D:/toolsInstall/logs
+      #directory: /opt/logs
+      rotate: true
+#      ％a - 远程IP地址
+#      ％A - 本地IP地址
+#      ％b - 发送的字节数，不包括HTTP头，或“ - ”如果没有发送字节
+#      ％B - 发送的字节数，不包括HTTP头
+#      ％h - 远程主机名
+#      ％H - 请求协议
+#      ％l (小写的L)- 远程逻辑从identd的用户名（总是返回' - '）
+#      ％m - 请求方法
+#      ％p - 本地端口
+#      ％q - 查询字符串（在前面加上一个“？”如果它存在，否则是一个空字符串
+#      ％r - 第一行的要求
+#      ％s - 响应的HTTP状态代码
+#      ％S - 用户会话ID
+#      ％t - 日期和时间，在通用日志格式
+#      ％u - 远程用户身份验证
+#      ％U - 请求的URL路径
+#      ％v - 本地服务器名
+#      ％D - 处理请求的时间（以毫秒为单位）
+#      ％T - 处理请求的时间（以秒为单位）
+#      ％I （大写的i） - 当前请求的线程名称
+#      ％{XXX}i xxx代表传入的头(HTTP Request)
+#      ％{XXX}o xxx代表传出​​的响应头(Http Resonse)
+#      ％{XXX}c  xxx代表特定的Cookie名
+#      ％{XXX}r  xxx代表ServletRequest属性名
+#      ％{xxx}s xxx是HttpSession的一个属性 需要写个filter得到所有参数 然后配置 就可以把post的参数记录到日志
+#      ％{User-Agent}i ％{Cookie}i
+#      awk 命令按照倒数第二列由大到小显示接口以及访问时间NF-1
+#      cat logs/localhost_access_log.2016-10-25.txt | awk '{print $(NF-1)" "$0}' | sort -n -r| awk '{$1="";print $0}'
+      pattern: '%t %a %{X-Forwarded-For}i %{HOST}i %{User-Agent}i %{Cookie}i %A %m %U%q %s %D %I %B'
+      buffered: false
+
+#  servlet:
+#    context-path: /x
+
+spring:
+  freemarker:
+    # 模板后缀名
+    suffix: .ftl
+    # 文档类型
+    content-type: text/html
+    # 页面编码
+    charset: UTF-8
+    # 页面缓存
+    cache: false
+    # 模板路径
+    template-loader-path: classpath:/ui/
+    request-context-attribute: ctx
