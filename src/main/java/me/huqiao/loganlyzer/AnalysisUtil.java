@@ -220,8 +220,8 @@ public class AnalysisUtil {
 
                 // 根据Map中名为 "key" 的属性排序
                 Collections.sort(headMsg.getUrlFilterMap(), (map1, map2) -> {
-                    Comparable value1 = (Comparable) map1.get("urlFilterProportion");
-                    Comparable value2 = (Comparable) map2.get("urlFilterProportion");
+                    Integer value1 = Integer.valueOf(map1.get("urlFilterCount"));
+                    Integer value2 = Integer.valueOf(map2.get("urlFilterCount"));
                     return value2.compareTo(value1);
                 });
             }
