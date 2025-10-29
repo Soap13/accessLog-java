@@ -5,7 +5,7 @@ import java.util.logging.Level;
 
 public class MaxFunction implements FunctionExecutor{
 
-	double max;
+	double max=Double.MIN_VALUE;
 	
 	@Override
 	public boolean accumulation(String lineValue) {

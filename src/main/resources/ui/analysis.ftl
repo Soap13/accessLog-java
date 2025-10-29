@@ -101,7 +101,8 @@
     method: 'post',
     cols: [[ //标题栏
       {field: 'ip', title: 'IP', width: 180, align: 'center', sort: true},
-      {field: 'ipCount', title: '请求次数', align: 'center', width: 120},
+      {field: 'addr', title: '地址', width: 180, align: 'center', sort: true},
+      {field: 'ipCount', title: '请求次数', align: 'center', width: 120, sort: true},
       {field: 'ipProportion', title: '占比', width: 120, align: 'center'}
     ]],
     //skin: 'line', // 表格风格
@@ -119,7 +120,10 @@ var inst = table.render({
         {field: 'urlFilter', title: '页面URL', width: 180, align: 'center', sort: true},
         {field: 'urlFilterCount', title: '计数', align: 'center', width: 120,sort: true},
         {field: 'urlFilterProportion', title: '占比', width: 120, align: 'center',sort: true},
-        {field: 'urlFilterAvgTime', title: '平均时长', align: 'center', width: 120}
+        {field: 'urlFilterTotalTime', title: '总时长', align: 'center', width: 120},
+        {field: 'urlFilterAvgTime', title: '平均时长', align: 'center', width: 120},
+        {field: 'urlFilterMaxTime', title: '最大时长', align: 'center', width: 120},
+        {field: 'urlFilterMinTime', title: '最小时长', align: 'center', width: 120},
     ]],
     url: "${base}/log/urlFilter",
     //skin: 'line', // 表格风格

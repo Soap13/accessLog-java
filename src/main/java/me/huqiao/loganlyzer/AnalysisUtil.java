@@ -1,6 +1,7 @@
 package me.huqiao.loganlyzer;
 
 
+import com.soap.util.IPSearch;
 import me.huqiao.loganlyzer.console.ShowHeadMsg;
 import me.huqiao.loganlyzer.main.FileScaner;
 import me.huqiao.loganlyzer.orderby.OrderBy;
@@ -129,8 +130,10 @@ public class AnalysisUtil {
             map.forEach((k, v) -> {
                 if(!"total".equals(k)) {
                     headMsg.getIpRequestMap().add(new HashMap<String, String>() {{
+
                         put("ip", k);
                         put("ipCount", v);
+                        put("addr", IPSearch.getIpInfo(k));
                         put("ipProportion", NumberUtil.getPercent((int)Double.valueOf(v).doubleValue(),(int)Double.valueOf(map.get("total")).doubleValue()));
                     }});
                 }
@@ -156,38 +159,72 @@ public class AnalysisUtil {
 
             headMsg.setStaticFileCount(StringUtil.getStrFilterNull(staticFileResult.size(), "-"));
 
-            //RUL分组
-            scaner.select(headMsg.getStaticFileCountInt()+",count("+headMsg.getStaticFileCountInt()+")")
-                    .processor(headMsg.getStaticFileCountInt(),ProcessUtil.processor_url)
-                    .groupBy(headMsg.getStaticFileCountInt()+"")
-                    .orderBy(OrderBy.desc(1))
-                    .list();
-            List<List<Object>> urlFilterResult = scaner.getResult();//[[200,10],[500,20]]
-            scaner.reset();
+            if(-1==headMsg.getAnalysisTimeInt()) {
+                //RUL分组
+                scaner.select(headMsg.getStaticFileCountInt() + ",count(" + headMsg.getStaticFileCountInt() + ")")
+                        .processor(headMsg.getStaticFileCountInt(), ProcessUtil.processor_url)
+                        .groupBy(headMsg.getStaticFileCountInt() + "")
+                        .orderBy(OrderBy.desc(1))
+                        .list();
+                List<List<Object>> urlFilterResult = scaner.getResult();//[[200,10],[500,20]]
+                scaner.reset();
 
-            //单个IP访问次数
-            Map<String, String> map = listToMap(urlFilterResult);
-            int urlFilterCount=0;
-            for(String str:map.values()){
-                urlFilterCount+=(int)Double.valueOf(str).doubleValue();
-            }
-            map.put("total",String.valueOf(urlFilterCount));
-            map.forEach((k, v) -> {
-                if(!"total".equals(k)) {
-                    headMsg.getUrlFilterMap().add(new HashMap<String, String>() {{
-                        put("urlFilter", k);
-                        put("urlFilterCount", v);
-                        put("urlFilterProportion", NumberUtil.getPercent((int)Double.valueOf(v).doubleValue(),(int)Double.valueOf(map.get("total")).doubleValue()));
-                    }});
+                //单个IP访问次数
+                Map<String, String> map = listToMap(urlFilterResult);
+                int urlFilterCount = 0;
+                for (String str : map.values()) {
+                    urlFilterCount += (int) Double.valueOf(str).doubleValue();
                 }
-            });
+                map.put("total", String.valueOf(urlFilterCount));
+                map.forEach((k, v) -> {
+                    if (!"total".equals(k)) {
+                        headMsg.getUrlFilterMap().add(new HashMap<String, String>() {{
+                            put("urlFilter", k);
+                            put("urlFilterCount", v);
+                            put("urlFilterProportion", NumberUtil.getPercent((int) Double.valueOf(v).doubleValue(), (int) Double.valueOf(map.get("total")).doubleValue()));
+                        }});
+                    }
+                });
 
-            // 根据Map中名为 "key" 的属性排序
-            Collections.sort(headMsg.getUrlFilterMap(), (map1, map2) -> {
-                Comparable value1 = (Comparable) map1.get("urlFilterProportion");
-                Comparable value2 = (Comparable) map2.get("urlFilterProportion");
-                return value2.compareTo(value1);
-            });
+                // 根据Map中名为 "key" 的属性排序
+                Collections.sort(headMsg.getUrlFilterMap(), (map1, map2) -> {
+                    Comparable value1 = (Comparable) map1.get("urlFilterProportion");
+                    Comparable value2 = (Comparable) map2.get("urlFilterProportion");
+                    return value2.compareTo(value1);
+                });
+            }else{
+                //RUL分组
+                scaner.select(headMsg.getStaticFileCountInt() + ",count(" + headMsg.getStaticFileCountInt() + ")" + ",sum(" + headMsg.getAnalysisTimeInt() + ")"+ ",min(" + headMsg.getAnalysisTimeInt() + ")"+ ",max(" + headMsg.getAnalysisTimeInt() + ")"+",avg(" + headMsg.getAnalysisTimeInt() + ")")
+                        .processor(headMsg.getStaticFileCountInt(), ProcessUtil.processor_url)
+                        .groupBy(headMsg.getStaticFileCountInt() + "")
+                        .orderBy(OrderBy.desc(1))
+                        .list();
+                List<List<Object>> urlFilterResult = scaner.getResult();//[[200,10],[500,20]]
+                scaner.reset();
+
+                int urlFilterCount = urlFilterResult.stream()
+                        .mapToInt(list -> ((Double)list.get(1)).intValue())
+                        .sum();
+
+                urlFilterResult.forEach(list -> {
+                    headMsg.getUrlFilterMap().add(new HashMap<String, String>() {{
+                        put("urlFilter", String.valueOf(list.get(0)));
+                        put("urlFilterCount", String.valueOf(list.get(1)));
+                        put("urlFilterTotalTime", String.valueOf(list.get(2)));
+                        put("urlFilterMinTime", String.valueOf(list.get(3)));
+                        put("urlFilterMaxTime", String.valueOf(list.get(4)));
+                        put("urlFilterAvgTime", String.valueOf(list.get(5)));
+                        put("urlFilterProportion", NumberUtil.getPercent((int) Double.valueOf(String.valueOf(list.get(1))).doubleValue(), (int) Double.valueOf(urlFilterCount).doubleValue()));
+                    }});
+                });
+
+                // 根据Map中名为 "key" 的属性排序
+                Collections.sort(headMsg.getUrlFilterMap(), (map1, map2) -> {
+                    Comparable value1 = (Comparable) map1.get("urlFilterProportion");
+                    Comparable value2 = (Comparable) map2.get("urlFilterProportion");
+                    return value2.compareTo(value1);
+                });
+            }
         }
        return headMsg;
     }
@@ -207,6 +244,7 @@ public class AnalysisUtil {
         }
         return new HashMap<>();
     }
+
 
     public Map<String,List> search(String patternSQL) throws Exception {
         scaner.reset();

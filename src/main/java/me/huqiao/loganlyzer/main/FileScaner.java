@@ -321,7 +321,9 @@ public class FileScaner {
 					for(SelectedProp prop : selectedProps){
 						if(prop.hasFunction()){
 							FunctionExecutor executor = propExecutors.get(prop.getFunction());
-							updateLine = updateLine || executor.accumulation(preProcess(atts[prop.getIndex()], prop.getIndex()));
+							//updateLine = updateLine || executor.accumulation(preProcess(atts[prop.getIndex()], prop.getIndex()));
+                            boolean exec=executor.accumulation(preProcess(atts[prop.getIndex()], prop.getIndex()));
+                            updateLine = updateLine || exec;
 						}
 					}
 					for(SelectedProp prop : selectedProps){

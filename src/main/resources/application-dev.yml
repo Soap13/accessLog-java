@@ -71,3 +71,12 @@ spring:
     # 模板路径
     template-loader-path: classpath:/ui/
     request-context-attribute: ctx
+
+  servlet:
+    multipart:
+      # 单个文件的最大大小
+      max-file-size: 50MB
+      # 多文件上传时，一次请求的总大小限制
+      max-request-size: 50MB
+      # 启用 multipart 上传
+      enabled: true

@@ -100,6 +100,10 @@ public class TomcatAccessLogValid {
                 if("%U".equals(strArray[i])){//请求路径
                     showHeadMsg.setStaticFileCountInt(i);
                 }
+
+                if("%D".equals(strArray[i]) || "%T".equals(strArray[i])){
+                    showHeadMsg.setAnalysisTimeInt(i);
+                }
                 changeArry[i]=logPatternMap.get(strArray[i]);
                 if(changeArry[i]==null){
                     changeArry[i]=strArray[i];
