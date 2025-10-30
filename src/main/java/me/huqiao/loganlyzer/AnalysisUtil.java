@@ -203,7 +203,7 @@ public class AnalysisUtil {
                 scaner.reset();
 
                 int urlFilterCount = urlFilterResult.stream()
-                        .mapToInt(list -> ((Double)list.get(1)).intValue())
+                        .mapToInt(list -> ((Double) list.get(1)).intValue())
                         .sum();
 
                 urlFilterResult.forEach(list -> {
@@ -220,8 +220,8 @@ public class AnalysisUtil {
 
                 // 根据Map中名为 "key" 的属性排序
                 Collections.sort(headMsg.getUrlFilterMap(), (map1, map2) -> {
-                    Integer value1 = Integer.valueOf(map1.get("urlFilterCount"));
-                    Integer value2 = Integer.valueOf(map2.get("urlFilterCount"));
+                    Double value1 = Double.valueOf(map1.get("urlFilterCount"));
+                    Double value2 = Double.valueOf(map2.get("urlFilterCount"));
                     return value2.compareTo(value1);
                 });
             }

@@ -59,9 +59,6 @@
     showHeadMsg();//显示头部信息
     layui.use('table', function() {
         table = layui.table;
-        var title = [];
-        var data = [];
-
         $("#serach").click(function () {
             var patternSQL = $("#patternSQL").val();
             if (null == patternSQL || '' == patternSQL) {
@@ -72,14 +69,14 @@
             $.ajax({
                 url: "${base}/log/search",
                 type: "POST",
-                async: true,
+                async: false,
                 data: {
                     patternSQL: patternSQL
                 },
                 success: function (res) {
                     if (0 == res.jsonCode) {
-                        title = res.obj.head;
-                        data = res.obj.body;
+                        var title = res.obj.head;
+                        var data = res.obj.body;
 
                         $("#seachTable").empty();
                         $("#seachTable").append('<table id="searchResult"></table>');
@@ -105,11 +102,11 @@
         $.ajax({
             url: "${base}/log/logPatterns",
             type: "POST",
-            async: true,
+            async: false,
             success: function (res) {
                 if (0 == res.jsonCode) {
-                    title = res.obj.head;
-                    data = res.obj.body;
+                    var logTitle = res.obj.head;
+                    var logData = res.obj.body;
                     $("#logPatternsTable").empty();
                     $("#logPatternsTable").append('<table id="logPatterns"></table>');
                     //第一个实例
@@ -117,9 +114,9 @@
                         elem: '#logPatterns'
                         , id: 'demoTest'
                         , height: 10
-                        , data: data
+                        , data: logData
                         , page: false //开启分页
-                        , cols: [title]
+                        , cols: [logTitle]
                     });
                 } else {
                     layer.msg(res.jsonMsg);
