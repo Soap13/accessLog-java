@@ -17,11 +17,9 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 @Controller
 @RequestMapping("/log")
@@ -74,6 +72,39 @@ public class AccessLogController {
         analysisUtil.setLogPattern(logPattern);
         return httpJsonResult;
     }
+
+    //解析跳转
+    @PostMapping("/logPatterns")
+    @ResponseBody
+    public HttpJsonResult logPatterns() throws Exception {
+        Map<String,Object> queryMap=new HashMap<>();
+        HttpJsonResult httpJsonResult=new HttpJsonResult();
+        String[] logPatterns=AnalysisUtil.getInstance().getHeadMsg().getLogPatterns();
+        if(null!=logPatterns) {
+            List<Map<String,String>> headMsg=new ArrayList<>();
+            List<Map<String,String>> body=new ArrayList<>();
+            //Map<String,String>temp2=new HashMap<>();
+            int i=0;
+            for(String str:logPatterns){
+                Map<String,String>temp=new HashMap<>();
+                temp.put("field",i+"");
+                temp.put("title", i+":"+str);
+                headMsg.add(temp);
+                //temp2.put(i+"",i+"");
+                i++;
+            }
+            //body.add(temp2);
+            queryMap.put("head", headMsg);
+            queryMap.put("body", body);
+            httpJsonResult.setObj(queryMap);
+            return httpJsonResult;
+        }else{
+            httpJsonResult.setJsonCode(-1);
+            httpJsonResult.setJsonMsg("日志格式未配置");
+            return httpJsonResult;
+        }
+    }
+
     //解析跳转
     @PostMapping("/analysis")
     @ResponseBody

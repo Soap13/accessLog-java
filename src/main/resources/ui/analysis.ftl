@@ -25,23 +25,30 @@
     <button type="button" class="layui-btn layui-bg-orange" style="float: left;">静态文件「<b id="staticFileCount"></b>」</button>
     <button type="button" class="layui-btn layui-bg-orange" style="float: left;">最大耗时「-」</button>
 </div>
+  <div class="layui-btn-container" style="margin-bottom: 6px; text-align: center;" id="logPatternsTable">
+      <table class="layui-hide" id="logPatterns"></table>
+  </div>
 
 <div class="layui-btn-container" style="margin-bottom: 6px; text-align: center;" id="seachTable">
     <table class="layui-hide" id="searchResult"></table>
 </div>
 
 <div class="layui-btn-container" style="margin-bottom: 6px; text-align: center;" id="initTable">
-    <div class="layui-row layui-col-space10">
-        <div class="layui-col-md4"> <!-- 占一半宽度 -->
-            <table class="layui-hide" id="consumTop"></table>
-        </div>
-        <div class="layui-col-md4"> <!-- 占一半宽度 -->
+    <div class="layui-row layui-col-space15">
+        <div class="layui-col-md7"> <!-- 占一半宽度 -->
             <table class="layui-hide" id="viewTop"></table>
         </div>
         <div class="layui-col-md4"> <!-- 占一半宽度 -->
             <table class="layui-hide" id="statusCode"></table>
         </div>
     </div>
+</div>
+<div class="layui-btn-container" style="margin-bottom: 6px; text-align: center;" id="initTable2">
+  <div class="layui-row layui-col-space10">
+      <div class="layui-col-md7"> <!-- 占一半宽度 -->
+          <table class="layui-hide" id="consumTop"></table>
+      </div>
+  </div>
 </div>
   <!-- 请勿在项目正式环境中引用该 layui.js 地址 -->
 <script src="${base}/layui/layui.js"></script>
@@ -50,28 +57,29 @@
     var table;
     //先请求初始化数据
     showHeadMsg();//显示头部信息
-    layui.use('table', function(){
-        table=layui.table;
-        var title =[];
+    layui.use('table', function() {
+        table = layui.table;
+        var title = [];
         var data = [];
 
-        $("#serach").click(function(){
+        $("#serach").click(function () {
             var patternSQL = $("#patternSQL").val();
-            if(null==patternSQL||''==patternSQL){
+            if (null == patternSQL || '' == patternSQL) {
                 layer.msg("请先设置日志格式");
                 return false;
-            };
+            }
+            ;
             $.ajax({
                 url: "${base}/log/search",
                 type: "POST",
-                async: false,
+                async: true,
                 data: {
                     patternSQL: patternSQL
                 },
                 success: function (res) {
                     if (0 == res.jsonCode) {
-                        title=res.obj.head;
-                        data=res.obj.body;
+                        title = res.obj.head;
+                        data = res.obj.body;
 
                         $("#seachTable").empty();
                         $("#seachTable").append('<table id="searchResult"></table>');
@@ -93,7 +101,32 @@
                 }
             });
         });
-
+// 日志格式
+        $.ajax({
+            url: "${base}/log/logPatterns",
+            type: "POST",
+            async: true,
+            success: function (res) {
+                if (0 == res.jsonCode) {
+                    title = res.obj.head;
+                    data = res.obj.body;
+                    $("#logPatternsTable").empty();
+                    $("#logPatternsTable").append('<table id="logPatterns"></table>');
+                    //第一个实例
+                    var tableIns2 = table.render({
+                        elem: '#logPatterns'
+                        , id: 'demoTest'
+                        , height: 10
+                        , data: data
+                        , page: false //开启分页
+                        , cols: [title]
+                    });
+                } else {
+                    layer.msg(res.jsonMsg);
+                }
+                return false;
+            }
+        });
   // 已知数据渲染
   var inst = table.render({
     elem: '#consumTop',
@@ -102,8 +135,8 @@
     cols: [[ //标题栏
       {field: 'ip', title: 'IP', width: 180, align: 'center', sort: true},
       {field: 'addr', title: '地址', width: 180, align: 'center', sort: true},
-      {field: 'ipCount', title: '请求次数', align: 'center', width: 120, sort: true},
-      {field: 'ipProportion', title: '占比', width: 120, align: 'center'}
+      {field: 'ipCount', title: '请求次数', align: 'center', width: 100, sort: true},
+      {field: 'ipProportion', title: '占比', width: 100, align: 'center'}
     ]],
     //skin: 'line', // 表格风格
     //even: true,
@@ -118,12 +151,12 @@ var inst = table.render({
     method: 'post',
     cols: [[ //标题栏
         {field: 'urlFilter', title: '页面URL', width: 180, align: 'center', sort: true},
-        {field: 'urlFilterCount', title: '计数', align: 'center', width: 120,sort: true},
-        {field: 'urlFilterProportion', title: '占比', width: 120, align: 'center',sort: true},
-        {field: 'urlFilterTotalTime', title: '总时长', align: 'center', width: 120,sort: true},
-        {field: 'urlFilterAvgTime', title: '平均时长', align: 'center', width: 120,sort: true},
-        {field: 'urlFilterMaxTime', title: '最大时长', align: 'center', width: 120,sort: true},
-        {field: 'urlFilterMinTime', title: '最小时长', align: 'center', width: 120,sort: true},
+        {field: 'urlFilterCount', title: '计数', align: 'center', width: 90,sort: true},
+        {field: 'urlFilterProportion', title: '占比', align: 'center', width: 90,sort: true},
+        {field: 'urlFilterTotalTime', title: '总时长', align: 'center', width: 100,sort: true},
+        {field: 'urlFilterAvgTime', title: '平均时长', align: 'center', width: 100,sort: true},
+        {field: 'urlFilterMaxTime', title: '最大时长', align: 'center', width: 100,sort: true},
+        {field: 'urlFilterMinTime', title: '最小时长', align: 'center', width: 100,sort: true},
     ]],
     url: "${base}/log/urlFilter",
     //skin: 'line', // 表格风格
@@ -138,9 +171,9 @@ var inst = table.render({
         cellMinWidth: 'auto',
         method: 'post',
         cols: [[ //标题栏
-            {field: 'statusCode', title: '状态码', width: 180, align: 'center', sort: true},
-            {field: 'statusCount', title: '计数', width: 120, align: 'center'},
-            {field: 'statusProportion', title: '占比', width: 120, align: 'center'}
+            {field: 'statusCode', title: '状态码', width: 100, align: 'center', sort: true},
+            {field: 'statusCount', title: '计数', width: 100, align: 'center'},
+            {field: 'statusProportion', title: '占比', width: 100, align: 'center'}
         ]],
         url: "${base}/log/statusCode",
         //skin: 'line', // 表格风格
