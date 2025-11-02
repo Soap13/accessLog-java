@@ -65,168 +65,175 @@ public class AnalysisUtil {
         if(null!=headMsg){
            return headMsg;
         }
-        headMsg = new ShowHeadMsg();
-        headMsg.setLogPattern(logPattern);
-        TomcatAccessLogValid.setHeadMsg(headMsg);
 
-        headMsg.setRequestTotalCount(String.valueOf(scaner.getLineList().size()));
-
-        if(-1!=headMsg.getRequestStatusCountInt()) {
-            //默认分析请求状态吗
-            scaner.select(headMsg.getRequestStatusCountInt()+",count("+headMsg.getRequestStatusCountInt()+")")
-                    .groupBy(headMsg.getRequestStatusCountInt()+"")
-                    .orderBy(OrderBy.desc(1))
-                    .list();
-            List<List<Object>> httpCodeResult = scaner.getResult();//[[200,10],[500,20]]
-            scaner.reset();
-
-            Map<String, String> map = listToMap(httpCodeResult);
-            int statusCount=0;
-            for(String str:map.values()){
-                statusCount+=(int)Double.valueOf(str).doubleValue();
+        synchronized (this) {
+            if (null != headMsg) {
+                return headMsg;
             }
-            map.put("total",String.valueOf(statusCount));
-            map.forEach((k, v) -> {
-                if(!"total".equals(k)) {
-                    headMsg.getHttpStatusMap().add(new HashMap<String, String>() {{
-                        put("statusCode", k);
-                        put("statusCount", v);
-                        put("statusProportion", NumberUtil.getPercent((int)Double.valueOf(v).doubleValue(),(int)Double.valueOf(map.get("total")).doubleValue()));
-                    }});
-                }
-            });
+            ShowHeadMsg headMsgTmp = new ShowHeadMsg();
+            headMsgTmp.setLogPattern(logPattern);
+            TomcatAccessLogValid.setHeadMsg(headMsgTmp);
 
-            // 根据Map中名为 "key" 的属性排序
-            Collections.sort(headMsg.getHttpStatusMap(), (map1, map2) -> {
-                Comparable value1 = (Comparable) map1.get("statusProportion");
-                Comparable value2 = (Comparable) map2.get("statusProportion");
-                return value2.compareTo(value1);
-            });
-//            headMsg.setRequest200Count(StringUtil.getStrFilterNull(map.get("200"), "-"));
-//            headMsg.setRequest404Count(StringUtil.getStrFilterNull(map.get("404"), "-"));
-//            headMsg.setRequest400Count(StringUtil.getStrFilterNull(map.get("400"), "-"));
-//            headMsg.setRequest405Count(StringUtil.getStrFilterNull(map.get("405"), "-"));
-//            headMsg.setRequest404Count(StringUtil.getStrFilterNull(map.get("500"), "-"));
-        }
+            headMsgTmp.setRequestTotalCount(String.valueOf(scaner.getLineList().size()));
 
-        if(-1!=headMsg.getSingleRequestCountInt()) {
-            //默认分析亲求IP数据
-            scaner.select(headMsg.getSingleRequestCountInt()+",count("+headMsg.getSingleRequestCountInt()+")")
-                    .groupBy(headMsg.getSingleRequestCountInt()+"")
-                    .orderBy(OrderBy.desc(1))
-                    .list();
-            List<List<Object>> ipResult = scaner.getResult();//[[200,10],[500,20]]
-            scaner.reset();
-
-            headMsg.setSingleRequestCount(StringUtil.getStrFilterNull(ipResult.size(), "-"));
-
-            //单个IP访问次数
-            Map<String, String> map = listToMap(ipResult);
-            int ipCount=0;
-            for(String str:map.values()){
-                ipCount+=(int)Double.valueOf(str).doubleValue();
-            }
-            map.put("total",String.valueOf(ipCount));
-            map.forEach((k, v) -> {
-                if(!"total".equals(k)) {
-                    headMsg.getIpRequestMap().add(new HashMap<String, String>() {{
-
-                        put("ip", k);
-                        put("ipCount", v);
-                        put("addr", IPSearch.getIpInfo(k));
-                        put("ipProportion", NumberUtil.getPercent((int)Double.valueOf(v).doubleValue(),(int)Double.valueOf(map.get("total")).doubleValue()));
-                    }});
-                }
-            });
-
-            // 根据Map中名为 "key" 的属性排序
-            Collections.sort(headMsg.getIpRequestMap(), (map1, map2) -> {
-                Comparable value1 = (Comparable) map1.get("ipProportion");
-                Comparable value2 = (Comparable) map2.get("ipProportion");
-                return value2.compareTo(value1);
-            });
-        }
-
-        if(-1!=headMsg.getStaticFileCountInt()) {
-            //静态文件数
-            scaner.select(headMsg.getStaticFileCountInt()+",count("+headMsg.getStaticFileCountInt()+")")
-                    .where(Conditions.and(Conditions.regexMatch("5", ".*\\.(js|css|png).*$")))
-                    .groupBy(headMsg.getStaticFileCountInt()+"")
-                    .orderBy(OrderBy.desc(1))
-                    .list();
-            List<List<Object>> staticFileResult = scaner.getResult();//[[200,10],[500,20]]
-            scaner.reset();
-
-            headMsg.setStaticFileCount(StringUtil.getStrFilterNull(staticFileResult.size(), "-"));
-
-            if(-1==headMsg.getAnalysisTimeInt()) {
-                //RUL分组
-                scaner.select(headMsg.getStaticFileCountInt() + ",count(" + headMsg.getStaticFileCountInt() + ")")
-                        .processor(headMsg.getStaticFileCountInt(), ProcessUtil.processor_url)
-                        .groupBy(headMsg.getStaticFileCountInt() + "")
+            if (-1 != headMsgTmp.getRequestStatusCountInt()) {
+                //默认分析请求状态吗
+                scaner.select(headMsgTmp.getRequestStatusCountInt() + ",count(" + headMsgTmp.getRequestStatusCountInt() + ")")
+                        .groupBy(headMsgTmp.getRequestStatusCountInt() + "")
                         .orderBy(OrderBy.desc(1))
                         .list();
-                List<List<Object>> urlFilterResult = scaner.getResult();//[[200,10],[500,20]]
+                List<List<Object>> httpCodeResult = scaner.getResult();//[[200,10],[500,20]]
                 scaner.reset();
 
-                //单个IP访问次数
-                Map<String, String> map = listToMap(urlFilterResult);
-                int urlFilterCount = 0;
+                Map<String, String> map = listToMap(httpCodeResult);
+                int statusCount = 0;
                 for (String str : map.values()) {
-                    urlFilterCount += (int) Double.valueOf(str).doubleValue();
+                    statusCount += (int) Double.valueOf(str).doubleValue();
                 }
-                map.put("total", String.valueOf(urlFilterCount));
+                map.put("total", String.valueOf(statusCount));
                 map.forEach((k, v) -> {
                     if (!"total".equals(k)) {
-                        headMsg.getUrlFilterMap().add(new HashMap<String, String>() {{
-                            put("urlFilter", k);
-                            put("urlFilterCount", v);
-                            put("urlFilterProportion", NumberUtil.getPercent((int) Double.valueOf(v).doubleValue(), (int) Double.valueOf(map.get("total")).doubleValue()));
+                        headMsgTmp.getHttpStatusMap().add(new HashMap<String, String>() {{
+                            put("statusCode", k);
+                            put("statusCount", v);
+                            put("statusProportion", NumberUtil.getPercent((int) Double.valueOf(v).doubleValue(), (int) Double.valueOf(map.get("total")).doubleValue()));
                         }});
                     }
                 });
 
                 // 根据Map中名为 "key" 的属性排序
-                Collections.sort(headMsg.getUrlFilterMap(), (map1, map2) -> {
-                    Comparable value1 = (Comparable) map1.get("urlFilterProportion");
-                    Comparable value2 = (Comparable) map2.get("urlFilterProportion");
+                Collections.sort(headMsgTmp.getHttpStatusMap(), (map1, map2) -> {
+                    Comparable value1 = (Comparable) map1.get("statusProportion");
+                    Comparable value2 = (Comparable) map2.get("statusProportion");
                     return value2.compareTo(value1);
                 });
-            }else{
-                //RUL分组
-                scaner.select(headMsg.getStaticFileCountInt() + ",count(" + headMsg.getStaticFileCountInt() + ")" + ",sum(" + headMsg.getAnalysisTimeInt() + ")"+ ",min(" + headMsg.getAnalysisTimeInt() + ")"+ ",max(" + headMsg.getAnalysisTimeInt() + ")"+",avg(" + headMsg.getAnalysisTimeInt() + ")")
-                        .processor(headMsg.getStaticFileCountInt(), ProcessUtil.processor_url)
-                        .groupBy(headMsg.getStaticFileCountInt() + "")
+//            headMsg.setRequest200Count(StringUtil.getStrFilterNull(map.get("200"), "-"));
+//            headMsg.setRequest404Count(StringUtil.getStrFilterNull(map.get("404"), "-"));
+//            headMsg.setRequest400Count(StringUtil.getStrFilterNull(map.get("400"), "-"));
+//            headMsg.setRequest405Count(StringUtil.getStrFilterNull(map.get("405"), "-"));
+//            headMsg.setRequest404Count(StringUtil.getStrFilterNull(map.get("500"), "-"));
+            }
+
+            if (-1 != headMsgTmp.getSingleRequestCountInt()) {
+                //默认分析亲求IP数据
+                scaner.select(headMsgTmp.getSingleRequestCountInt() + ",count(" + headMsgTmp.getSingleRequestCountInt() + ")")
+                        .groupBy(headMsgTmp.getSingleRequestCountInt() + "")
                         .orderBy(OrderBy.desc(1))
                         .list();
-                List<List<Object>> urlFilterResult = scaner.getResult();//[[200,10],[500,20]]
+                List<List<Object>> ipResult = scaner.getResult();//[[200,10],[500,20]]
                 scaner.reset();
 
-                int urlFilterCount = urlFilterResult.stream()
-                        .mapToInt(list -> ((Double) list.get(1)).intValue())
-                        .sum();
+                headMsgTmp.setSingleRequestCount(StringUtil.getStrFilterNull(ipResult.size(), "-"));
 
-                urlFilterResult.forEach(list -> {
-                    headMsg.getUrlFilterMap().add(new HashMap<String, String>() {{
-                        put("urlFilter", String.valueOf(list.get(0)));
-                        put("urlFilterCount", String.valueOf(list.get(1)));
-                        put("urlFilterTotalTime", String.valueOf(list.get(2)));
-                        put("urlFilterMinTime", String.valueOf(list.get(3)));
-                        put("urlFilterMaxTime", String.valueOf(list.get(4)));
-                        put("urlFilterAvgTime", String.valueOf(list.get(5)));
-                        put("urlFilterProportion", NumberUtil.getPercent((int) Double.valueOf(String.valueOf(list.get(1))).doubleValue(), (int) Double.valueOf(urlFilterCount).doubleValue()));
-                    }});
+                //单个IP访问次数
+                Map<String, String> map = listToMap(ipResult);
+                int ipCount = 0;
+                for (String str : map.values()) {
+                    ipCount += (int) Double.valueOf(str).doubleValue();
+                }
+                map.put("total", String.valueOf(ipCount));
+                map.forEach((k, v) -> {
+                    if (!"total".equals(k)) {
+                        headMsgTmp.getIpRequestMap().add(new HashMap<String, String>() {{
+
+                            put("ip", k);
+                            put("ipCount", v);
+                            put("addr", IPSearch.getIpInfo(k));
+                            put("ipProportion", NumberUtil.getPercent((int) Double.valueOf(v).doubleValue(), (int) Double.valueOf(map.get("total")).doubleValue()));
+                        }});
+                    }
                 });
 
                 // 根据Map中名为 "key" 的属性排序
-                Collections.sort(headMsg.getUrlFilterMap(), (map1, map2) -> {
-                    Double value1 = Double.valueOf(map1.get("urlFilterCount"));
-                    Double value2 = Double.valueOf(map2.get("urlFilterCount"));
+                Collections.sort(headMsgTmp.getIpRequestMap(), (map1, map2) -> {
+                    Comparable value1 = (Comparable) map1.get("ipProportion");
+                    Comparable value2 = (Comparable) map2.get("ipProportion");
                     return value2.compareTo(value1);
                 });
             }
+
+            if (-1 != headMsgTmp.getStaticFileCountInt()) {
+                //静态文件数
+                scaner.select(headMsgTmp.getStaticFileCountInt() + ",count(" + headMsgTmp.getStaticFileCountInt() + ")")
+                        .where(Conditions.and(Conditions.regexMatch("5", ".*\\.(js|css|png).*$")))
+                        .groupBy(headMsgTmp.getStaticFileCountInt() + "")
+                        .orderBy(OrderBy.desc(1))
+                        .list();
+                List<List<Object>> staticFileResult = scaner.getResult();//[[200,10],[500,20]]
+                scaner.reset();
+
+                headMsgTmp.setStaticFileCount(StringUtil.getStrFilterNull(staticFileResult.size(), "-"));
+
+                if (-1 == headMsgTmp.getAnalysisTimeInt()) {
+                    //RUL分组
+                    scaner.select(headMsgTmp.getStaticFileCountInt() + ",count(" + headMsgTmp.getStaticFileCountInt() + ")")
+                            .processor(headMsgTmp.getStaticFileCountInt(), ProcessUtil.processor_url)
+                            .groupBy(headMsgTmp.getStaticFileCountInt() + "")
+                            .orderBy(OrderBy.desc(1))
+                            .list();
+                    List<List<Object>> urlFilterResult = scaner.getResult();//[[200,10],[500,20]]
+                    scaner.reset();
+
+                    //单个IP访问次数
+                    Map<String, String> map = listToMap(urlFilterResult);
+                    int urlFilterCount = 0;
+                    for (String str : map.values()) {
+                        urlFilterCount += (int) Double.valueOf(str).doubleValue();
+                    }
+                    map.put("total", String.valueOf(urlFilterCount));
+                    map.forEach((k, v) -> {
+                        if (!"total".equals(k)) {
+                            headMsgTmp.getUrlFilterMap().add(new HashMap<String, String>() {{
+                                put("urlFilter", k);
+                                put("urlFilterCount", v);
+                                put("urlFilterProportion", NumberUtil.getPercent((int) Double.valueOf(v).doubleValue(), (int) Double.valueOf(map.get("total")).doubleValue()));
+                            }});
+                        }
+                    });
+
+                    // 根据Map中名为 "key" 的属性排序
+                    Collections.sort(headMsgTmp.getUrlFilterMap(), (map1, map2) -> {
+                        Comparable value1 = (Comparable) map1.get("urlFilterProportion");
+                        Comparable value2 = (Comparable) map2.get("urlFilterProportion");
+                        return value2.compareTo(value1);
+                    });
+                } else {
+                    //RUL分组
+                    scaner.select(headMsgTmp.getStaticFileCountInt() + ",count(" + headMsgTmp.getStaticFileCountInt() + ")" + ",sum(" + headMsgTmp.getAnalysisTimeInt() + ")" + ",min(" + headMsgTmp.getAnalysisTimeInt() + ")" + ",max(" + headMsgTmp.getAnalysisTimeInt() + ")" + ",avg(" + headMsgTmp.getAnalysisTimeInt() + ")")
+                            .processor(headMsgTmp.getStaticFileCountInt(), ProcessUtil.processor_url)
+                            .groupBy(headMsgTmp.getStaticFileCountInt() + "")
+                            .orderBy(OrderBy.desc(1))
+                            .list();
+                    List<List<Object>> urlFilterResult = scaner.getResult();//[[200,10],[500,20]]
+                    scaner.reset();
+
+                    int urlFilterCount = urlFilterResult.stream()
+                            .mapToInt(list -> ((Double) list.get(1)).intValue())
+                            .sum();
+
+                    urlFilterResult.forEach(list -> {
+                        headMsgTmp.getUrlFilterMap().add(new HashMap<String, String>() {{
+                            put("urlFilter", String.valueOf(list.get(0)));
+                            put("urlFilterCount", String.valueOf(list.get(1)));
+                            put("urlFilterTotalTime", String.valueOf(list.get(2)));
+                            put("urlFilterMinTime", String.valueOf(list.get(3)));
+                            put("urlFilterMaxTime", String.valueOf(list.get(4)));
+                            put("urlFilterAvgTime", String.valueOf(list.get(5)));
+                            put("urlFilterProportion", NumberUtil.getPercent((int) Double.valueOf(String.valueOf(list.get(1))).doubleValue(), (int) Double.valueOf(urlFilterCount).doubleValue()));
+                        }});
+                    });
+
+                    // 根据Map中名为 "key" 的属性排序
+                    Collections.sort(headMsgTmp.getUrlFilterMap(), (map1, map2) -> {
+                        Double value1 = Double.valueOf(map1.get("urlFilterCount"));
+                        Double value2 = Double.valueOf(map2.get("urlFilterCount"));
+                        return value2.compareTo(value1);
+                    });
+                }
+            }
+            headMsg=headMsgTmp;
+            return headMsg;
         }
-       return headMsg;
     }
 
     private Map<String, String> listToMap(List<List<Object>> list){

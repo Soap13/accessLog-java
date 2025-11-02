@@ -69,7 +69,7 @@
             $.ajax({
                 url: "${base}/log/search",
                 type: "POST",
-                async: false,
+                //async: false,
                 data: {
                     patternSQL: patternSQL
                 },
@@ -102,7 +102,7 @@
         $.ajax({
             url: "${base}/log/logPatterns",
             type: "POST",
-            async: false,
+            //async: false,
             success: function (res) {
                 if (0 == res.jsonCode) {
                     var logTitle = res.obj.head;
@@ -184,7 +184,7 @@ function showHeadMsg() {
     $.ajax({
         url: "${base}/log/analysis",
         type: "POST",
-        async: false,
+        //async: false,
         //data: data.field,
         success: function (res) {
             if (0 == res.jsonCode) {
